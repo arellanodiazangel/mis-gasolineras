@@ -16,23 +16,6 @@ jobs:
 
       - name: Descargar JSON oficial y validar
         run: |
-          curl -fsSL --retry 3 --retry-delay 2 \
-            -H "Accept: application/json" \
-            -H "User-Agent: Mozilla/5.0" \
-            "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/" \
-            -o public/precios.json
-          jq -e '.ListaEESSPrecio | length > 1000' public/precios.json > /dev/null
-
-      - name: Guardar cambios si el archivo se actualizó
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/precios.json
-          git diff --staged --quiet || git commit -m "chore: actualizar precios.json"
-          git push
-
-          - name: Descargar JSON oficial y validar
-        run: |
           mkdir -p public
           curl -sS -w "\n%{http_code}" --retry 3 --retry-delay 3 \
             -H "Accept: application/json" \
@@ -45,3 +28,11 @@ jobs:
           test "$code" -eq 200
           jq -e '.ListaEESSPrecio | length > 1000' miteco-raw.json > /dev/null
           mv miteco-raw.json public/precios.json
+
+      - name: Guardar cambios si el archivo se actualizó
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/precios.json
+          git diff --staged --quiet || git commit -m "chore: actualizar precios.json"
+          git push
