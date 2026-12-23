@@ -1,7 +1,7 @@
 name: Sync MITECO JSON mirror
 on:
   schedule:
-    - cron: "0 * * * *" # Cada hora
+    - cron: "0 */2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,12 +16,18 @@ jobs:
 
       - name: Descargar JSON oficial y validar
         run: |
-          curl -fsSL --retry 3 --retry-delay 2 \
+          mkdir -p public
+          curl -sS -w "\n%{http_code}" --retry 3 --retry-delay 3 \
             -H "Accept: application/json" \
             -H "User-Agent: Mozilla/5.0" \
             "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/" \
-            -o public/precios.json
-          jq -e '.ListaEESSPrecio | length > 1000' public/precios.json > /dev/null
+            -o miteco-raw.json
+          code=$(tail -n1 miteco-raw.json)
+          sed -i '$d' miteco-raw.json
+          echo "HTTP $code"
+          test "$code" -eq 200
+          jq -e '.ListaEESSPrecio | length > 1000' miteco-raw.json > /dev/null
+          mv miteco-raw.json public/precios.json
 
       - name: Guardar cambios si el archivo se actualizó
         run: |
