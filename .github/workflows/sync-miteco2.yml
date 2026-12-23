@@ -1,0 +1,38 @@
+name: Sync MITECO JSON mirror
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Descargar JSON oficial y validar
+        run: |
+          mkdir -p public
+          curl -sS -w "\n%{http_code}" --retry 3 --retry-delay 3 \
+            -H "Accept: application/json" \
+            -H "User-Agent: Mozilla/5.0" \
+            "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/" \
+            -o miteco-raw.json
+          code=$(tail -n1 miteco-raw.json)
+          sed -i '$d' miteco-raw.json
+          echo "HTTP $code"
+          test "$code" -eq 200
+          jq -e '.ListaEESSPrecio | length > 1000' miteco-raw.json > /dev/null
+          mv miteco-raw.json public/precios.json
+
+      - name: Guardar cambios si el archivo se actualizó
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/precios.json
+          git diff --staged --quiet || git commit -m "chore: actualizar precios.json"
+          git push
